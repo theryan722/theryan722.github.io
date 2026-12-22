@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kana Practice — Hiragana & Katakana</title>
+  <!-- Load Inter & Noto Sans JP for crisp Latin and Japanese typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coral: '#E94A37',
+            coralDark: '#D63D2B',
+            coralBorder: '#E54834',
+            pinkTint: '#FCE4E4',
+            appBg: '#E5E5E5',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            jp: ['Noto Sans JP', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Base styling & smooth rendering */
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #E5E5E5;
+      color: #212121;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-jp {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+    }
+
+    /* Subtle Material card elevation */
+    .kana-card {
+      background-color: #FFFFFF;
+      border: 1px solid #DCDCDC;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: background-color 120ms ease, border-color 120ms ease, transform 90ms ease, box-shadow 120ms ease;
+    }
+    .kana-card:hover {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .kana-card:active {
+      transform: scale(0.97);
+    }
+    .kana-card.selected {
+      background-color: #FCE4E4;
+      border-color: #E54834;
+      box-shadow: 0 1px 3px rgba(229, 72, 52, 0.2);
+    }
+
+    /* Custom Material-style range slider */
+    input[type="range"].coral-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].coral-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #E54834;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 120ms ease;
+    }
+    input[type="range"].coral-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].coral-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: #E54834;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Toggle switch styling matching screenshot */
+    .toggle-track {
+      position: relative;
+      width: 40px;
+      height: 16px;
+      border-radius: 999px;
+      background-color: #BDBDBD;
+      transition: background-color 180ms ease;
+      cursor: pointer;
+    }
+    .toggle-track.active {
+      background-color: rgba(233, 74, 55, 0.45);
+    }
+    .toggle-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #FAFAFA;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transform: translate(0, -50%);
+      transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1), background-color 180ms ease;
+    }
+    .toggle-track.active .toggle-thumb {
+      background-color: #C62828;
+      transform: translate(20px, -50%);
+    }
+
+    /* Card flash animations during quiz */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shakeX 280ms ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 160ms ease-out;
+    }
+
+    /* Timer badge circular progress feel */
+    .timer-badge {
+      background: rgba(186, 148, 214, 0.55);
+      color: #FFFFFF;
+      backdrop-filter: blur(2px);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Clean scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== VIEW 1: KANA CHART / SELECTION ==================== -->
+  <div id="view-chart" class="flex flex-col min-h-screen w-full">
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-coral text-white shadow-md">
+      <div class="max-w-3xl mx-auto px-3 sm:px-4">
+        <!-- Row 1: Action Bar -->
+        <div class="h-14 flex items-center justify-between gap-2">
+          <!-- Left: SELECT... or Close (X) button -->
+          <button
+            id="btn-toggle-select"
+            type="button"
+            class="flex items-center gap-2.5 px-3 py-1.5 rounded bg-coralDark/80 hover:bg-coralDark transition text-xs sm:text-sm font-semibold tracking-wider uppercase cursor-pointer"
+          >
+            <span id="icon-select-mode" class="w-4 h-4 rounded-full border-2 border-white inline-block"></span>
+            <span id="label-select-mode">SELECT...</span>
+          </button>
+
+          <!-- Right: MOCK EXAM ▶ white button -->
+          <button
+            id="btn-mock-exam"
+            type="button"
+            class="flex items-center gap-2 px-3.5 py-2 rounded-sm bg-white text-coral hover:bg-gray-50 active:scale-95 transition text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-sm cursor-pointer"
+          >
+            <span>MOCK EXAM</span>
+            <svg class="w-3 h-3 fill-current" viewBox="0 0 12 12">
+              <polygon points="2,1 11,6 2,11" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Row 2: Script Tabs -->
+        <div class="grid grid-cols-2 text-center">
+          <button
+            id="tab-hiragana"
+            type="button"
+            class="py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>HIRAGANA</span>
+            <span id="badge-hiragana" class="hidden min-w-[22px] h-5 px-1.5 rounded-full bg-white text-coral text-[11px] font-bold items-center justify-center leading-none">0</span>
+          </button>
+          <button
+            id="tab-katakana"
+            type="button"
+            class="py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>KATAKANA</span>
+            <span id="badge-katakana" class="hidden min-w-[22px] h-5 px-1.5 rounded-full bg-white text-coral text-[11px] font-bold items-center justify-center leading-none">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Grid Area -->
+    <main id="chart-container" class="flex-1 max-w-3xl w-full mx-auto px-2 sm:px-4 pt-3 pb-24">
+      <!-- Populated dynamically by JS -->
+    </main>
+
+    <!-- Sticky Bottom Bar (shown in Select Mode) -->
+    <div
+      id="select-bottom-bar"
+      class="hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-300 shadow-[0_-2px_10px_rgba(0,0,0,0.08)]"
+    >
+      <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-3">
+          <span id="bottom-selected-count" class="text-sm font-semibold text-gray-800">0 Kana selected</span>
+          <button id="btn-select-all-tab" type="button" class="text-xs font-semibold text-coral hover:underline uppercase tracking-wide cursor-pointer">
+            Select All
+          </button>
+          <button id="btn-clear-all" type="button" class="text-xs font-semibold text-gray-500 hover:text-gray-800 hover:underline uppercase tracking-wide cursor-pointer">
+            Clear
+          </button>
+        </div>
+        <button
+          id="btn-go-settings"
+          type="button"
+          class="px-4 py-2 rounded bg-coral hover:bg-coralDark text-white text-xs sm:text-sm font-semibold uppercase tracking-wider shadow-sm transition cursor-pointer"
+        >
+          Practice Settings →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 2: PRACTICE SETTINGS ==================== -->
+  <div id="view-settings" class="hidden flex-col min-h-screen w-full bg-[#F5F5F5]">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-coral text-white shadow-md">
+      <div class="max-w-2xl mx-auto px-2 sm:px-4">
+        <div class="h-14 flex items-center gap-3">
+          <button
+            id="btn-settings-back"
+            type="button"
+            aria-label="Back to Kana Chart"
+            class="p-2 rounded-full hover:bg-white/15 transition cursor-pointer"
+          >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h1 class="text-lg font-medium tracking-tight">Practice Settings</h1>
+        </div>
+
+        <!-- Tabs: SELECTED | RANDOM -->
+        <div class="grid grid-cols-2 text-center">
+          <button
+            id="tab-mode-selected"
+            type="button"
+            class="py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition cursor-pointer"
+          >
+            SELECTED
+          </button>
+          <button
+            id="tab-mode-random"
+            type="button"
+            class="py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition cursor-pointer"
+          >
+            RANDOM
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Settings Body -->
+    <main class="flex-1 max-w-2xl w-full mx-auto pb-24">
+      <!-- SELECTED Mode Summary Table -->
+      <section id="panel-mode-selected" class="bg-white shadow-sm">
+        <div class="grid grid-cols-2 divide-x divide-gray-200 border-b border-gray-200">
+          <!-- Hiragana Column -->
+          <div>
+            <div class="bg-[#E0E0E0] px-4 py-2 text-[11px] font-semibold tracking-wider text-gray-600 uppercase">
+              Hiragana
+            </div>
+            <div class="divide-y divide-gray-100 text-sm">
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Monograph</span>
+                <span id="stat-h-mono" class="font-medium text-gray-900">0</span>
+              </div>
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Diacritic</span>
+                <span id="stat-h-dia" class="font-medium text-gray-900">0</span>
+              </div>
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Diagraph</span>
+                <span id="stat-h-digraph" class="font-medium text-gray-900">0</span>
+              </div>
+            </div>
+            <div class="border-t border-gray-200 px-4 py-3 text-center text-sm text-gray-700">
+              <span id="stat-h-total" class="font-semibold">0</span> Hiragana selected
+            </div>
+          </div>
+
+          <!-- Katakana Column -->
+          <div>
+            <div class="bg-[#E0E0E0] px-4 py-2 text-[11px] font-semibold tracking-wider text-gray-600 uppercase">
+              Katakana
+            </div>
+            <div class="divide-y divide-gray-100 text-sm">
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Monograph</span>
+                <span id="stat-k-mono" class="font-medium text-gray-900">0</span>
+              </div>
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Diacritic</span>
+                <span id="stat-k-dia" class="font-medium text-gray-900">0</span>
+              </div>
+              <div class="flex justify-between px-4 py-2.5">
+                <span class="text-gray-700">Diagraph</span>
+                <span id="stat-k-digraph" class="font-medium text-gray-900">0</span>
+              </div>
+            </div>
+            <div class="border-t border-gray-200 px-4 py-3 text-center text-sm text-gray-700">
+              <span id="stat-k-total" class="font-semibold">0</span> Katakana selected
+            </div>
+          </div>
+        </div>
+
+        <div class="py-4 text-center text-base font-medium text-gray-800 bg-[#F2F2F2] border-b border-gray-200">
+          <span id="stat-grand-total">0</span> Kana selected
+        </div>
+      </section>
+
+      <!-- RANDOM Mode Options -->
+      <section id="panel-mode-random" class="hidden bg-white shadow-sm border-b border-gray-200">
+        <div class="bg-[#E0E0E0] px-4 py-2 text-[11px] font-semibold tracking-wider text-gray-600 uppercase">
+          Random Pool Options
+        </div>
+        <div class="p-4 space-y-4">
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <label class="flex items-center gap-2.5 p-2.5 rounded border border-gray-200 cursor-pointer hover:bg-gray-50">
+              <input id="rnd-hiragana" type="checkbox" checked class="w-4 h-4 accent-coral" />
+              <span class="font-medium">Hiragana</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded border border-gray-200 cursor-pointer hover:bg-gray-50">
+              <input id="rnd-katakana" type="checkbox" class="w-4 h-4 accent-coral" />
+              <span class="font-medium">Katakana</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs sm:text-sm">
+            <label class="flex items-center gap-2 p-2.5 rounded border border-gray-200 cursor-pointer hover:bg-gray-50">
+              <input id="rnd-mono" type="checkbox" checked class="w-4 h-4 accent-coral" />
+              <span>Monograph</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded border border-gray-200 cursor-pointer hover:bg-gray-50">
+              <input id="rnd-dia" type="checkbox" class="w-4 h-4 accent-coral" />
+              <span>Diacritic</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded border border-gray-200 cursor-pointer hover:bg-gray-50">
+              <input id="rnd-digraph" type="checkbox" class="w-4 h-4 accent-coral" />
+              <span>Diagraph</span>
+            </label>
+          </div>
+          <div class="pt-1">
+            <div class="flex justify-between text-sm mb-2">
+              <span class="text-gray-700 font-medium">Number of questions</span>
+              <span id="rnd-count-label" class="font-semibold text-coral">20</span>
+            </div>
+            <input id="rnd-count-slider" type="range" min="5" max="100" step="5" value="20" class="coral-slider" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Warning if 0 kana selected -->
+      <div id="settings-warning" class="hidden mx-4 mt-3 px-4 py-2.5 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+        Please select at least 1 kana to start practicing.
+      </div>
+
+      <!-- Time Limit Section -->
+      <section class="mt-2">
+        <div class="bg-[#DCDCDC] px-4 py-2 text-[11px] font-semibold tracking-wider text-gray-600 uppercase">
+          Time Limit
+        </div>
+        <div class="bg-white px-5 py-6 shadow-sm">
+          <input
+            id="time-limit-slider"
+            type="range"
+            min="0"
+            max="10"
+            step="1"
+            value="3"
+            class="coral-slider"
+          />
+          <div id="time-limit-label" class="mt-3 text-center text-sm font-medium text-gray-700">
+            3 sec
+          </div>
+        </div>
+      </section>
+
+      <!-- Auto-validate Toggle -->
+      <section class="bg-white px-5 py-4 border-t border-gray-100 shadow-sm flex items-center justify-between gap-4">
+        <label for="toggle-auto-validate" class="text-sm sm:text-[15px] text-gray-800 cursor-pointer select-none">
+          Validate answer without pressing Enter key
+        </label>
+        <div id="toggle-auto-validate" role="switch" aria-checked="true" tabindex="0" class="toggle-track active shrink-0">
+          <div class="toggle-thumb"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom START Button -->
+    <div class="fixed bottom-0 inset-x-0 z-30 p-3 bg-[#F5F5F5]/95 border-t border-gray-200">
+      <div class="max-w-2xl mx-auto">
+        <button
+          id="btn-start-practice"
+          type="button"
+          class="w-full py-3.5 rounded-sm bg-coral hover:bg-coralDark active:scale-[0.99] text-white text-sm font-semibold tracking-widest uppercase shadow-md transition cursor-pointer"
+        >
+          START
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 3: PRACTICE / QUIZ ==================== -->
+  <div id="view-practice" class="hidden flex-col min-h-screen w-full bg-[#F2F2F2]">
+    <!-- Top Header -->
+    <header class="bg-coral text-white shadow-md z-20">
+      <div class="max-w-3xl mx-auto px-2 sm:px-4 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button
+            id="btn-practice-exit"
+            type="button"
+            aria-label="Exit practice"
+            class="p-2 rounded-full hover:bg-white/15 transition cursor-pointer"
+          >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <h1 class="text-lg font-medium">Practice</h1>
+        </div>
+
+        <!-- Audio Mute / Unmute Button -->
+        <button
+          id="btn-toggle-audio"
+          type="button"
+          aria-label="Toggle sound"
+          class="p-2 rounded-full hover:bg-white/15 transition cursor-pointer"
+          title="Toggle sound effects"
+        >
+          <svg id="icon-audio-on" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="icon-audio-off" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Progress Counters Strip -->
+    <div class="bg-[#F7F7F7] border-b border-gray-200">
+      <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between text-sm font-medium">
+        <span id="quiz-incorrect" class="text-red-600 tabular-nums">0</span>
+        <span id="quiz-progress" class="text-gray-600 tabular-nums">1/46</span>
+        <span id="quiz-correct" class="text-green-600 tabular-nums">0</span>
+      </div>
+    </div>
+
+    <!-- Main Stage -->
+    <main class="flex-1 flex flex-col items-center justify-center relative px-4 py-8">
+      <!-- Centered Kana Card -->
+      <div
+        id="quiz-card"
+        class="relative w-44 h-44 sm:w-56 sm:h-56 bg-white rounded-sm shadow-md flex flex-col items-center justify-center select-none animate-pop"
+      >
+        <span id="quiz-kana-char" class="font-jp text-7xl sm:text-8xl font-normal text-[#1A1A1A] leading-none">
+          あ
+        </span>
+
+        <!-- Revealed answer label -->
+        <span id="quiz-revealed-answer" class="hidden mt-3 text-lg font-semibold text-coral tracking-wide">
+          a
+        </span>
+
+        <!-- Status Icon in bottom-right of card (Red X or Green Check) -->
+        <span id="quiz-status-icon" class="hidden absolute bottom-2.5 right-2.5">
+          <!-- injected dynamically -->
+        </span>
+      </div>
+
+      <!-- Circular Translucent Purple Timer Badge -->
+      <div
+        id="quiz-timer-badge"
+        class="hidden timer-badge absolute bottom-5 right-5 sm:bottom-8 sm:right-8 w-14 h-14 rounded-full flex items-center justify-center text-base font-medium tabular-nums shadow-sm"
+      >
+        3.0
+      </div>
+
+      <!-- Subtle Keyboard Hint -->
+      <p id="quiz-hint" class="mt-6 text-xs text-gray-400 select-none text-center">
+        Type the romaji below • Esc to exit
+      </p>
+    </main>
+
+    <!-- Bottom Coral Input Bar -->
+    <footer class="bg-coral shadow-[0_-2px_8px_rgba(0,0,0,0.12)]">
+      <form id="quiz-form" class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2.5" autocomplete="off">
+        <div class="flex-1">
+          <input
+            id="quiz-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder=""
+            class="w-full bg-transparent text-white text-center text-xl font-medium py-1.5 border-b-2 border-white/90 focus:border-white focus:outline-none placeholder:text-white/60 caret-white"
+          />
+        </div>
+        <button
+          id="btn-get-answer"
+          type="button"
+          class="hidden px-4 py-2 rounded-sm bg-white text-coral hover:bg-gray-50 active:scale-95 text-sm font-medium shadow-sm transition shrink-0 cursor-pointer"
+        >
+          Get answer
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 4: SESSION SUMMARY ==================== -->
+  <div id="view-summary" class="hidden flex-col min-h-screen w-full bg-[#F2F2F2]">
+    <header class="bg-coral text-white shadow-md">
+      <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+        <h1 class="text-lg font-medium">Session Complete</h1>
+        <button
+          id="btn-summary-close"
+          type="button"
+          aria-label="Back to Kana Chart"
+          class="p-2 rounded-full hover:bg-white/15 transition cursor-pointer"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Stats Card -->
+      <div class="bg-white rounded-sm shadow-sm p-6 text-center">
+        <div id="summary-accuracy" class="text-5xl font-bold text-coral">100%</div>
+        <p class="text-sm text-gray-500 mt-1">Accuracy</p>
+
+        <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-gray-100">
+          <div>
+            <div id="summary-score" class="text-xl font-semibold text-gray-800">46/46</div>
+            <div class="text-xs text-gray-500 mt-0.5">Correct</div>
+          </div>
+          <div>
+            <div id="summary-missed-count" class="text-xl font-semibold text-red-600">0</div>
+            <div class="text-xs text-gray-500 mt-0.5">Missed</div>
+          </div>
+          <div>
+            <div id="summary-avg-time" class="text-xl font-semibold text-gray-800">1.2s</div>
+            <div class="text-xs text-gray-500 mt-0.5">Avg Time</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Missed Kana List -->
+      <div id="summary-missed-section" class="hidden bg-white rounded-sm shadow-sm overflow-hidden">
+        <div class="bg-[#E0E0E0] px-4 py-2 text-[11px] font-semibold tracking-wider text-gray-600 uppercase">
+          Missed Kana
+        </div>
+        <div id="summary-missed-grid" class="p-4 grid grid-cols-4 sm:grid-cols-6 gap-2.5">
+          <!-- injected dynamically -->
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="space-y-2.5 pt-1">
+        <button
+          id="btn-practice-missed"
+          type="button"
+          class="hidden w-full py-3 rounded-sm bg-coral hover:bg-coralDark text-white text-sm font-semibold uppercase tracking-wider shadow-sm transition cursor-pointer"
+        >
+          Practice Missed Kana
+        </button>
+        <button
+          id="btn-restart-session"
+          type="button"
+          class="w-full py-3 rounded-sm bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold uppercase tracking-wider shadow-sm transition cursor-pointer"
+        >
+          Restart Session
+        </button>
+        <button
+          id="btn-back-chart"
+          type="button"
+          class="w-full py-3 rounded-sm bg-transparent hover:bg-gray-200/70 text-gray-600 text-sm font-semibold uppercase tracking-wider transition cursor-pointer"
+        >
+          Back to Kana Chart
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* =====================================================================
+     * 1. KANA DATASET (Monograph 46, Diacritic 25, Diagraph 33 per script)
+     * ===================================================================== */
+    const ALT_ROMAJI = {
+      shi: ['shi', 'si'],
+      chi: ['chi', 'ti'],
+      tsu: ['tsu', 'tu'],
+      fu: ['fu', 'hu'],
+      wo: ['wo', 'o'],
+      ji: ['ji', 'zi', 'di'],
+      zu: ['zu', 'du'],
+      sha: ['sha', 'sya'],
+      shu: ['shu', 'syu'],
+      sho: ['sho', 'syo'],
+      cha: ['cha', 'tya', 'cya'],
+      chu: ['chu', 'tyu', 'cyu'],
+      cho: ['cho', 'tyo', 'cyo'],
+      ja: ['ja', 'jya', 'zya'],
+      ju: ['ju', 'jyu', 'zyu'],
+      jo: ['jo', 'jyo', 'zyo'],
+    };
+
+    function createItem(id, script, category, kana, romaji, altKey) {
+      const accepted = altKey ? ALT_ROMAJI[altKey] : (ALT_ROMAJI[romaji] || [romaji]);
+      return { id, script, category, kana, romaji, accepted };
+    }
+
+    const KANA_DATA = {
+      hiragana: {
+        monograph: [
+          [createItem('hm_a', 'hiragana', 'monograph', 'あ', 'a'), createItem('hm_i', 'hiragana', 'monograph', 'い', 'i'), createItem('hm_u', 'hiragana', 'monograph', 'う', 'u'), createItem('hm_e', 'hiragana', 'monograph', 'え', 'e'), createItem('hm_o', 'hiragana', 'monograph', 'お', 'o')],
+          [createItem('hm_ka', 'hiragana', 'monograph', 'か', 'ka'), createItem('hm_ki', 'hiragana', 'monograph', 'き', 'ki'), createItem('hm_ku', 'hiragana', 'monograph', 'く', 'ku'), createItem('hm_ke', 'hiragana', 'monograph', 'け', 'ke'), createItem('hm_ko', 'hiragana', 'monograph', 'こ', 'ko')],
+          [createItem('hm_sa', 'hiragana', 'monograph', 'さ', 'sa'), createItem('hm_shi', 'hiragana', 'monograph', 'し', 'shi'), createItem('hm_su', 'hiragana', 'monograph', 'す', 'su'), createItem('hm_se', 'hiragana', 'monograph', 'せ', 'se'), createItem('hm_so', 'hiragana', 'monograph', 'そ', 'so')],
+          [createItem('hm_ta', 'hiragana', 'monograph', 'た', 'ta'), createItem('hm_chi', 'hiragana', 'monograph', 'ち', 'chi'), createItem('hm_tsu', 'hiragana', 'monograph', 'つ', 'tsu'), createItem('hm_te', 'hiragana', 'monograph', 'て', 'te'), createItem('hm_to', 'hiragana', 'monograph', 'と', 'to')],
+          [createItem('hm_na', 'hiragana', 'monograph', 'な', 'na'), createItem('hm_ni', 'hiragana', 'monograph', 'に', 'ni'), createItem('hm_nu', 'hiragana', 'monograph', 'ぬ', 'nu'), createItem('hm_ne', 'hiragana', 'monograph', 'ね', 'ne'), createItem('hm_no', 'hiragana', 'monograph', 'の', 'no')],
+          [createItem('hm_ha', 'hiragana', 'monograph', 'は', 'ha'), createItem('hm_hi', 'hiragana', 'monograph', 'ひ', 'hi'), createItem('hm_fu', 'hiragana', 'monograph', 'ふ', 'fu'), createItem('hm_he', 'hiragana', 'monograph', 'へ', 'he'), createItem('hm_ho', 'hiragana', 'monograph', 'ほ', 'ho')],
+          [createItem('hm_ma', 'hiragana', 'monograph', 'ま', 'ma'), createItem('hm_mi', 'hiragana', 'monograph', 'み', 'mi'), createItem('hm_mu', 'hiragana', 'monograph', 'む', 'mu'), createItem('hm_me', 'hiragana', 'monograph', 'め', 'me'), createItem('hm_mo', 'hiragana', 'monograph', 'も', 'mo')],
+          [createItem('hm_ya', 'hiragana', 'monograph', 'や', 'ya'), null, createItem('hm_yu', 'hiragana', 'monograph', 'ゆ', 'yu'), null, createItem('hm_yo', 'hiragana', 'monograph', 'よ', 'yo')],
+          [createItem('hm_ra', 'hiragana', 'monograph', 'ら', 'ra'), createItem('hm_ri', 'hiragana', 'monograph', 'り', 'ri'), createItem('hm_ru', 'hiragana', 'monograph', 'る', 'ru'), createItem('hm_re', 'hiragana', 'monograph', 'れ', 're'), createItem('hm_ro', 'hiragana', 'monograph', 'ろ', 'ro')],
+          [createItem('hm_wa', 'hiragana', 'monograph', 'わ', 'wa'), null, null, null, createItem('hm_wo', 'hiragana', 'monograph', 'を', 'wo')],
+          [createItem('hm_n', 'hiragana', 'monograph', 'ん', 'n'), null, null, null, null],
+        ],
+        diacritic: [
+          [createItem('hd_ga', 'hiragana', 'diacritic', 'が', 'ga'), createItem('hd_gi', 'hiragana', 'diacritic', 'ぎ', 'gi'), createItem('hd_gu', 'hiragana', 'diacritic', 'ぐ', 'gu'), createItem('hd_ge', 'hiragana', 'diacritic', 'げ', 'ge'), createItem('hd_go', 'hiragana', 'diacritic', 'ご', 'go')],
+          [createItem('hd_za', 'hiragana', 'diacritic', 'ざ', 'za'), createItem('hd_ji', 'hiragana', 'diacritic', 'じ', 'ji'), createItem('hd_zu', 'hiragana', 'diacritic', 'ず', 'zu'), createItem('hd_ze', 'hiragana', 'diacritic', 'ぜ', 'ze'), createItem('hd_zo', 'hiragana', 'diacritic', 'ぞ', 'zo')],
+          [createItem('hd_da', 'hiragana', 'diacritic', 'だ', 'da'), createItem('hd_ji2', 'hiragana', 'diacritic', 'ぢ', 'ji'), createItem('hd_zu2', 'hiragana', 'diacritic', 'づ', 'zu'), createItem('hd_de', 'hiragana', 'diacritic', 'で', 'de'), createItem('hd_do', 'hiragana', 'diacritic', 'ど', 'do')],
+          [createItem('hd_ba', 'hiragana', 'diacritic', 'ば', 'ba'), createItem('hd_bi', 'hiragana', 'diacritic', 'び', 'bi'), createItem('hd_bu', 'hiragana', 'diacritic', 'ぶ', 'bu'), createItem('hd_be', 'hiragana', 'diacritic', 'べ', 'be'), createItem('hd_bo', 'hiragana', 'diacritic', 'ぼ', 'bo')],
+          [createItem('hd_pa', 'hiragana', 'diacritic', 'ぱ', 'pa'), createItem('hd_pi', 'hiragana', 'diacritic', 'ぴ', 'pi'), createItem('hd_pu', 'hiragana', 'diacritic', 'ぷ', 'pu'), createItem('hd_pe', 'hiragana', 'diacritic', 'ぺ', 'pe'), createItem('hd_po', 'hiragana', 'diacritic', 'ぽ', 'po')],
+        ],
+        diagraph: [
+          [createItem('hy_kya', 'hiragana', 'diagraph', 'きゃ', 'kya'), null, createItem('hy_kyu', 'hiragana', 'diagraph', 'きゅ', 'kyu'), null, createItem('hy_kyo', 'hiragana', 'diagraph', 'きょ', 'kyo')],
+          [createItem('hy_sha', 'hiragana', 'diagraph', 'しゃ', 'sha'), null, createItem('hy_shu', 'hiragana', 'diagraph', 'しゅ', 'shu'), null, createItem('hy_sho', 'hiragana', 'diagraph', 'しょ', 'sho')],
+          [createItem('hy_cha', 'hiragana', 'diagraph', 'ちゃ', 'cha'), null, createItem('hy_chu', 'hiragana', 'diagraph', 'ちゅ', 'chu'), null, createItem('hy_cho', 'hiragana', 'diagraph', 'ちょ', 'cho')],
+          [createItem('hy_nya', 'hiragana', 'diagraph', 'にゃ', 'nya'), null, createItem('hy_nyu', 'hiragana', 'diagraph', 'にゅ', 'nyu'), null, createItem('hy_nyo', 'hiragana', 'diagraph', 'にょ', 'nyo')],
+          [createItem('hy_hya', 'hiragana', 'diagraph', 'ひゃ', 'hya'), null, createItem('hy_hyu', 'hiragana', 'diagraph', 'ひゅ', 'hyu'), null, createItem('hy_hyo', 'hiragana', 'diagraph', 'ひょ', 'hyo')],
+          [createItem('hy_mya', 'hiragana', 'diagraph', 'みゃ', 'mya'), null, createItem('hy_myu', 'hiragana', 'diagraph', 'みゅ', 'myu'), null, createItem('hy_myo', 'hiragana', 'diagraph', 'みょ', 'myo')],
+          [createItem('hy_rya', 'hiragana', 'diagraph', 'りゃ', 'rya'), null, createItem('hy_ryu', 'hiragana', 'diagraph', 'りゅ', 'ryu'), null, createItem('hy_ryo', 'hiragana', 'diagraph', 'りょ', 'ryo')],
+          [createItem('hy_gya', 'hiragana', 'diagraph', 'ぎゃ', 'gya'), null, createItem('hy_gyu', 'hiragana', 'diagraph', 'ぎゅ', 'gyu'), null, createItem('hy_gyo', 'hiragana', 'diagraph', 'ぎょ', 'gyo')],
+          [createItem('hy_ja', 'hiragana', 'diagraph', 'じゃ', 'ja'), null, createItem('hy_ju', 'hiragana', 'diagraph', 'じゅ', 'ju'), null, createItem('hy_jo', 'hiragana', 'diagraph', 'じょ', 'jo')],
+          [createItem('hy_bya', 'hiragana', 'diagraph', 'びゃ', 'bya'), null, createItem('hy_byu', 'hiragana', 'diagraph', 'びゅ', 'byu'), null, createItem('hy_byo', 'hiragana', 'diagraph', 'びょ', 'byo')],
+          [createItem('hy_pya', 'hiragana', 'diagraph', 'ぴゃ', 'pya'), null, createItem('hy_pyu', 'hiragana', 'diagraph', 'ぴゅ', 'pyu'), null, createItem('hy_pyo', 'hiragana', 'diagraph', 'ぴょ', 'pyo')],
+        ],
+      },
+      katakana: {
+        monograph: [
+          [createItem('km_a', 'katakana', 'monograph', 'ア', 'a'), createItem('km_i', 'katakana', 'monograph', 'イ', 'i'), createItem('km_u', 'katakana', 'monograph', 'ウ', 'u'), createItem('km_e', 'katakana', 'monograph', 'エ', 'e'), createItem('km_o', 'katakana', 'monograph', 'オ', 'o')],
+          [createItem('km_ka', 'katakana', 'monograph', 'カ', 'ka'), createItem('km_ki', 'katakana', 'monograph', 'キ', 'ki'), createItem('km_ku', 'katakana', 'monograph', 'ク', 'ku'), createItem('km_ke', 'katakana', 'monograph', 'ケ', 'ke'), createItem('km_ko', 'katakana', 'monograph', 'コ', 'ko')],
+          [createItem('km_sa', 'katakana', 'monograph', 'サ', 'sa'), createItem('km_shi', 'katakana', 'monograph', 'シ', 'shi'), createItem('km_su', 'katakana', 'monograph', 'ス', 'su'), createItem('km_se', 'katakana', 'monograph', 'セ', 'se'), createItem('km_so', 'katakana', 'monograph', 'ソ', 'so')],
+          [createItem('km_ta', 'katakana', 'monograph', 'タ', 'ta'), createItem('km_chi', 'katakana', 'monograph', 'チ', 'chi'), createItem('km_tsu', 'katakana', 'monograph', 'ツ', 'tsu'), createItem('km_te', 'katakana', 'monograph', 'テ', 'te'), createItem('km_to', 'katakana', 'monograph', 'ト', 'to')],
+          [createItem('km_na', 'katakana', 'monograph', 'ナ', 'na'), createItem('km_ni', 'katakana', 'monograph', 'ニ', 'ni'), createItem('km_nu', 'katakana', 'monograph', 'ヌ', 'nu'), createItem('km_ne', 'katakana', 'monograph', 'ネ', 'ne'), createItem('km_no', 'katakana', 'monograph', 'ノ', 'no')],
+          [createItem('km_ha', 'katakana', 'monograph', 'ハ', 'ha'), createItem('km_hi', 'katakana', 'monograph', 'ヒ', 'hi'), createItem('km_fu', 'katakana', 'monograph', 'フ', 'fu'), createItem('km_he', 'katakana', 'monograph', 'ヘ', 'he'), createItem('km_ho', 'katakana', 'monograph', 'ホ', 'ho')],
+          [createItem('km_ma', 'katakana', 'monograph', 'マ', 'ma'), createItem('km_mi', 'katakana', 'monograph', 'ミ', 'mi'), createItem('km_mu', 'katakana', 'monograph', 'ム', 'mu'), createItem('km_me', 'katakana', 'monograph', 'メ', 'me'), createItem('km_mo', 'katakana', 'monograph', 'モ', 'mo')],
+          [createItem('km_ya', 'katakana', 'monograph', 'ヤ', 'ya'), null, createItem('km_yu', 'katakana', 'monograph', 'ユ', 'yu'), null, createItem('km_yo', 'katakana', 'monograph', 'ヨ', 'yo')],
+          [createItem('km_ra', 'katakana', 'monograph', 'ラ', 'ra'), createItem('km_ri', 'katakana', 'monograph', 'リ', 'ri'), createItem('km_ru', 'katakana', 'monograph', 'ル', 'ru'), createItem('km_re', 'katakana', 'monograph', 'レ', 're'), createItem('km_ro', 'katakana', 'monograph', 'ロ', 'ro')],
+          [createItem('km_wa', 'katakana', 'monograph', 'ワ', 'wa'), null, null, null, createItem('km_wo', 'katakana', 'monograph', 'ヲ', 'wo')],
+          [createItem('km_n', 'katakana', 'monograph', 'ン', 'n'), null, null, null, null],
+        ],
+        diacritic: [
+          [createItem('kd_ga', 'katakana', 'diacritic', 'ガ', 'ga'), createItem('kd_gi', 'katakana', 'diacritic', 'ギ', 'gi'), createItem('kd_gu', 'katakana', 'diacritic', 'グ', 'gu'), createItem('kd_ge', 'katakana', 'diacritic', 'ゲ', 'ge'), createItem('kd_go', 'katakana', 'diacritic', 'ゴ', 'go')],
+          [createItem('kd_za', 'katakana', 'diacritic', 'ザ', 'za'), createItem('kd_ji', 'katakana', 'diacritic', 'ジ', 'ji'), createItem('kd_zu', 'katakana', 'diacritic', 'ズ', 'zu'), createItem('kd_ze', 'katakana', 'diacritic', 'ゼ', 'ze'), createItem('kd_zo', 'katakana', 'diacritic', 'ゾ', 'zo')],
+          [createItem('kd_da', 'katakana', 'diacritic', 'ダ', 'da'), createItem('kd_ji2', 'katakana', 'diacritic', 'ヂ', 'ji'), createItem('kd_zu2', 'katakana', 'diacritic', 'ヅ', 'zu'), createItem('kd_de', 'katakana', 'diacritic', 'デ', 'de'), createItem('kd_do', 'katakana', 'diacritic', 'ド', 'do')],
+          [createItem('kd_ba', 'katakana', 'diacritic', 'バ', 'ba'), createItem('kd_bi', 'katakana', 'diacritic', 'ビ', 'bi'), createItem('kd_bu', 'katakana', 'diacritic', 'ブ', 'bu'), createItem('kd_be', 'katakana', 'diacritic', 'ベ', 'be'), createItem('kd_bo', 'katakana', 'diacritic', 'ボ', 'bo')],
+          [createItem('kd_pa', 'katakana', 'diacritic', 'パ', 'pa'), createItem('kd_pi', 'katakana', 'diacritic', 'ピ', 'pi'), createItem('kd_pu', 'katakana', 'diacritic', 'プ', 'pu'), createItem('kd_pe', 'katakana', 'diacritic', 'ペ', 'pe'), createItem('kd_po', 'katakana', 'diacritic', 'ポ', 'po')],
+        ],
+        diagraph: [
+          [createItem('ky_kya', 'katakana', 'diagraph', 'キャ', 'kya'), null, createItem('ky_kyu', 'katakana', 'diagraph', 'キュ', 'kyu'), null, createItem('ky_kyo', 'katakana', 'diagraph', 'キョ', 'kyo')],
+          [createItem('ky_sha', 'katakana', 'diagraph', 'シャ', 'sha'), null, createItem('ky_shu', 'katakana', 'diagraph', 'シュ', 'shu'), null, createItem('ky_sho', 'katakana', 'diagraph', 'ショ', 'sho')],
+          [createItem('ky_cha', 'katakana', 'diagraph', 'チャ', 'cha'), null, createItem('ky_chu', 'katakana', 'diagraph', 'チュ', 'chu'), null, createItem('ky_cho', 'katakana', 'diagraph', 'チョ', 'cho')],
+          [createItem('ky_nya', 'katakana', 'diagraph', 'ニャ', 'nya'), null, createItem('ky_nyu', 'katakana', 'diagraph', 'ニュ', 'nyu'), null, createItem('ky_nyo', 'katakana', 'diagraph', 'ニョ', 'nyo')],
+          [createItem('ky_hya', 'katakana', 'diagraph', 'ヒャ', 'hya'), null, createItem('ky_hyu', 'katakana', 'diagraph', 'ヒュ', 'hyu'), null, createItem('ky_hyo', 'katakana', 'diagraph', 'ヒョ', 'hyo')],
+          [createItem('ky_mya', 'katakana', 'diagraph', 'ミャ', 'mya'), null, createItem('ky_myu', 'katakana', 'diagraph', 'ミュ', 'myu'), null, createItem('ky_myo', 'katakana', 'diagraph', 'ミョ', 'myo')],
+          [createItem('ky_rya', 'katakana', 'diagraph', 'リャ', 'rya'), null, createItem('ky_ryu', 'katakana', 'diagraph', 'リュ', 'ryu'), null, createItem('ky_ryo', 'katakana', 'diagraph', 'リョ', 'ryo')],
+          [createItem('ky_gya', 'katakana', 'diagraph', 'ギャ', 'gya'), null, createItem('ky_gyu', 'katakana', 'diagraph', 'ギュ', 'gyu'), null, createItem('ky_gyo', 'katakana', 'diagraph', 'ギョ', 'gyo')],
+          [createItem('ky_ja', 'katakana', 'diagraph', 'ジャ', 'ja'), null, createItem('ky_ju', 'katakana', 'diagraph', 'ジュ', 'ju'), null, createItem('ky_jo', 'katakana', 'diagraph', 'ジョ', 'jo')],
+          [createItem('ky_bya', 'katakana', 'diagraph', 'ビャ', 'bya'), null, createItem('ky_byu', 'katakana', 'diagraph', 'ビュ', 'byu'), null, createItem('ky_byo', 'katakana', 'diagraph', 'ビョ', 'byo')],
+          [createItem('ky_pya', 'katakana', 'diagraph', 'ピャ', 'pya'), null, createItem('ky_pyu', 'katakana', 'diagraph', 'ピュ', 'pyu'), null, createItem('ky_pyo', 'katakana', 'diagraph', 'ピョ', 'pyo')],
+        ],
+      },
+    };
+
+    const ALL_ITEMS_MAP = new Map();
+    ['hiragana', 'katakana'].forEach((script) => {
+      ['monograph', 'diacritic', 'diagraph'].forEach((cat) => {
+        KANA_DATA[script][cat].forEach((row) => {
+          row.forEach((item) => {
+            if (item) ALL_ITEMS_MAP.set(item.id, item);
+          });
+        });
+      });
+    });
+
+    function getCategoryItems(script, category) {
+      const items = [];
+      KANA_DATA[script][category].forEach((row) => row.forEach((item) => { if (item) items.push(item); }));
+      return items;
+    }
+
+    /* =====================================================================
+     * 2. APPLICATION STATE
+     * ===================================================================== */
+    const state = {
+      currentView: 'chart', // 'chart' | 'settings' | 'practice' | 'summary'
+      activeScript: 'hiragana', // 'hiragana' | 'katakana'
+      selectMode: false,
+      // Default to all 46 Hiragana monographs selected (like the screenshots)
+      selectedIds: new Set(getCategoryItems('hiragana', 'monograph').map((i) => i.id)),
+      practiceMode: 'selected', // 'selected' | 'random'
+      timeLimit: 3, // 0 = Off, 1..10 seconds
+      autoValidate: true,
+      soundEnabled: false,
+      // Quiz state
+      deck: [],
+      lastDeck: [],
+      currentIndex: 0,
+      correctCount: 0,
+      incorrectCount: 0,
+      currentFailed: false, // true if user missed or timed out on current card
+      isTransitioning: false,
+      missedItems: [],
+      responseTimes: [],
+      cardStartTime: 0,
+      timerInterval: null,
+      remainingMs: 0,
+    };
+
+    /* =====================================================================
+     * 3. WEB AUDIO HELPERS (Chimes)
+     * ===================================================================== */
+    let audioCtx = null;
+    function playChime(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch (e) {
+        // Silently ignore audio errors
+      }
+    }
+
+    function speakKana(text) {
+      if (!state.soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    /* =====================================================================
+     * 4. VIEW SWITCHING
+     * ===================================================================== */
+    const views = {
+      chart: document.getElementById('view-chart'),
+      settings: document.getElementById('view-settings'),
+      practice: document.getElementById('view-practice'),
+      summary: document.getElementById('view-summary'),
+    };
+
+    function showView(name) {
+      stopTimer();
+      state.currentView = name;
+      Object.entries(views).forEach(([key, el]) => {
+        if (key === name) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      if (name === 'chart') renderChart();
+      if (name === 'settings') renderSettings();
+      if (name === 'practice') {
+        setTimeout(() => document.getElementById('quiz-input').focus(), 60);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    /* =====================================================================
+     * 5. CHART / SELECTION VIEW RENDERING
+     * ===================================================================== */
+    function checkIconSvg(isSelected) {
+      if (isSelected) {
+        return `<span style="width:24px;height:24px;min-width:24px;min-height:24px;padding:0;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;" class="bg-coral text-white shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </span>`;
+      }
+      return `<span style="width:24px;height:24px;min-width:24px;min-height:24px;padding:0;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;" class="border-2 border-gray-400 bg-white/80 hover:border-coral transition"></span>`;
+    }
+
+    function updateScriptTabsUI() {
+      const hTab = document.getElementById('tab-hiragana');
+      const kTab = document.getElementById('tab-katakana');
+      const hBadge = document.getElementById('badge-hiragana');
+      const kBadge = document.getElementById('badge-katakana');
+
+      if (state.activeScript === 'hiragana') {
+        hTab.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition flex items-center justify-center gap-2 cursor-pointer';
+        kTab.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition flex items-center justify-center gap-2 cursor-pointer';
+      } else {
+        kTab.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition flex items-center justify-center gap-2 cursor-pointer';
+        hTab.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition flex items-center justify-center gap-2 cursor-pointer';
+      }
+
+      let hCount = 0;
+      let kCount = 0;
+      state.selectedIds.forEach((id) => {
+        const item = ALL_ITEMS_MAP.get(id);
+        if (item?.script === 'hiragana') hCount++;
+        if (item?.script === 'katakana') kCount++;
+      });
+
+      if (state.selectMode && hCount > 0) {
+        hBadge.textContent = hCount;
+        hBadge.classList.remove('hidden');
+        hBadge.classList.add('flex');
+      } else {
+        hBadge.classList.add('hidden');
+        hBadge.classList.remove('flex');
+      }
+
+      if (state.selectMode && kCount > 0) {
+        kBadge.textContent = kCount;
+        kBadge.classList.remove('hidden');
+        kBadge.classList.add('flex');
+      } else {
+        kBadge.classList.add('hidden');
+        kBadge.classList.remove('flex');
+      }
+
+      document.getElementById('bottom-selected-count').textContent = `${state.selectedIds.size} Kana selected`;
+    }
+
+    function renderSelectModeChrome() {
+      const iconEl = document.getElementById('icon-select-mode');
+      const labelEl = document.getElementById('label-select-mode');
+      const btnToggle = document.getElementById('btn-toggle-select');
+      const bottomBar = document.getElementById('select-bottom-bar');
+
+      if (state.selectMode) {
+        btnToggle.classList.remove('bg-coralDark/80');
+        btnToggle.classList.add('bg-transparent', 'hover:bg-white/15');
+        iconEl.className = 'inline-flex items-center justify-center';
+        iconEl.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        labelEl.textContent = '';
+        bottomBar.classList.remove('hidden');
+      } else {
+        btnToggle.classList.add('bg-coralDark/80');
+        btnToggle.classList.remove('bg-transparent', 'hover:bg-white/15');
+        iconEl.className = 'w-4 h-4 rounded-full border-2 border-white inline-block';
+        iconEl.innerHTML = '';
+        labelEl.textContent = 'SELECT...';
+        bottomBar.classList.add('hidden');
+      }
+      updateScriptTabsUI();
+    }
+
+    function renderChart() {
+      renderSelectModeChrome();
+      const container = document.getElementById('chart-container');
+      const scriptData = KANA_DATA[state.activeScript];
+      const sections = [
+        { key: 'monograph', title: 'MONOGRAPH' },
+        { key: 'diacritic', title: 'DIACRITIC' },
+        { key: 'diagraph', title: 'DIAGRAPH' },
+      ];
+
+      let html = '';
+      sections.forEach((sec) => {
+        const rows = scriptData[sec.key];
+        const secItems = getCategoryItems(state.activeScript, sec.key);
+        const allSecSelected = secItems.every((it) => state.selectedIds.has(it.id));
+
+        html += `<section class="mb-5">`;
+        // Section Header
+        html += `<div class="flex items-center justify-between px-1 py-2 gap-2" style="display:flex;align-items:center;justify-content:space-between;">
+          <h2 class="text-xs font-semibold tracking-widest text-gray-600 uppercase" style="flex:1;">${sec.title}</h2>
+          ${
+            state.selectMode
+              ? `<button type="button" data-toggle-section="${sec.key}" class="cursor-pointer inline-flex items-center justify-center shrink-0" style="width:24px;height:24px;min-width:24px;min-height:24px;padding:0;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;" title="Toggle all ${sec.title}">${checkIconSvg(allSecSelected)}</button>`
+              : ''
+          }
+        </div>`;
+
+        // Rows
+        html += `<div class="space-y-1.5 sm:space-y-2">`;
+        rows.forEach((row, rowIndex) => {
+          const rowItems = row.filter(Boolean);
+          const allRowSelected = rowItems.every((it) => state.selectedIds.has(it.id));
+
+          html += `<div class="flex items-center gap-1.5 sm:gap-2">`;
+          html += `<div class="flex-1 grid grid-cols-5 gap-1.5 sm:gap-2">`;
+          row.forEach((item) => {
+            if (!item) {
+              html += `<div></div>`;
+              return;
+            }
+            const isSelected = state.selectMode && state.selectedIds.has(item.id);
+            html += `<button
+              type="button"
+              data-kana-id="${item.id}"
+              class="kana-card ${isSelected ? 'selected' : ''} rounded-sm py-2.5 sm:py-3.5 px-1 flex flex-col items-center justify-center cursor-pointer select-none"
+            >
+              <span class="font-jp text-2xl sm:text-3xl font-normal text-[#1E1E1E] leading-tight">${item.kana}</span>
+              <span class="text-[11px] sm:text-xs text-gray-500 mt-1">${item.romaji}</span>
+            </button>`;
+          });
+          html += `</div>`;
+
+          if (state.selectMode) {
+            html += `<button
+              type="button"
+              data-toggle-row="${sec.key}:${rowIndex}"
+              class="cursor-pointer inline-flex items-center justify-center shrink-0"
+              style="width:24px;height:24px;min-width:24px;min-height:24px;padding:0;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;"
+              title="Toggle row"
+            >${checkIconSvg(allRowSelected)}</button>`;
+          }
+
+          html += `</div>`;
+        });
+        html += `</div></section>`;
+      });
+
+      container.innerHTML = html;
+
+      // Bind card clicks
+      container.querySelectorAll('[data-kana-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-kana-id');
+          if (!state.selectMode) {
+            state.selectMode = true;
+          }
+          if (state.selectedIds.has(id)) {
+            state.selectedIds.delete(id);
+          } else {
+            state.selectedIds.add(id);
+          }
+          renderChart();
+        });
+      });
+
+      // Bind section toggles
+      container.querySelectorAll('[data-toggle-section]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const secKey = btn.getAttribute('data-toggle-section');
+          const secItems = getCategoryItems(state.activeScript, secKey);
+          const allSelected = secItems.every((it) => state.selectedIds.has(it.id));
+          secItems.forEach((it) => {
+            if (allSelected) state.selectedIds.delete(it.id);
+            else state.selectedIds.add(it.id);
+          });
+          renderChart();
+        });
+      });
+
+      // Bind row toggles
+      container.querySelectorAll('[data-toggle-row]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [secKey, rIdx] = btn.getAttribute('data-toggle-row').split(':');
+          const rowItems = KANA_DATA[state.activeScript][secKey][Number(rIdx)].filter(Boolean);
+          const allSelected = rowItems.every((it) => state.selectedIds.has(it.id));
+          rowItems.forEach((it) => {
+            if (allSelected) state.selectedIds.delete(it.id);
+            else state.selectedIds.add(it.id);
+          });
+          renderChart();
+        });
+      });
+    }
+
+    /* =====================================================================
+     * 6. PRACTICE SETTINGS VIEW
+     * ===================================================================== */
+    function updateSliderTrackFill(slider) {
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const val = Number(slider.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      slider.style.background = `linear-gradient(to right, #E54834 0%, #E54834 ${pct}%, rgba(229,72,52,0.22) ${pct}%, rgba(229,72,52,0.22) 100%)`;
+    }
+
+    function renderSettings() {
+      // Counts
+      const counts = {
+        hiragana: { monograph: 0, diacritic: 0, diagraph: 0 },
+        katakana: { monograph: 0, diacritic: 0, diagraph: 0 },
+      };
+      state.selectedIds.forEach((id) => {
+        const it = ALL_ITEMS_MAP.get(id);
+        if (it) counts[it.script][it.category]++;
+      });
+
+      const hTotal = counts.hiragana.monograph + counts.hiragana.diacritic + counts.hiragana.diagraph;
+      const kTotal = counts.katakana.monograph + counts.katakana.diacritic + counts.katakana.diagraph;
+
+      document.getElementById('stat-h-mono').textContent = counts.hiragana.monograph;
+      document.getElementById('stat-h-dia').textContent = counts.hiragana.diacritic;
+      document.getElementById('stat-h-digraph').textContent = counts.hiragana.diagraph;
+      document.getElementById('stat-h-total').textContent = hTotal;
+
+      document.getElementById('stat-k-mono').textContent = counts.katakana.monograph;
+      document.getElementById('stat-k-dia').textContent = counts.katakana.diacritic;
+      document.getElementById('stat-k-digraph').textContent = counts.katakana.diagraph;
+      document.getElementById('stat-k-total').textContent = kTotal;
+
+      document.getElementById('stat-grand-total').textContent = hTotal + kTotal;
+
+      // Mode tabs
+      const tabSel = document.getElementById('tab-mode-selected');
+      const tabRnd = document.getElementById('tab-mode-random');
+      const panelSel = document.getElementById('panel-mode-selected');
+      const panelRnd = document.getElementById('panel-mode-random');
+      if (state.practiceMode === 'selected') {
+        tabSel.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition cursor-pointer';
+        tabRnd.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition cursor-pointer';
+        panelSel.classList.remove('hidden');
+        panelRnd.classList.add('hidden');
+      } else {
+        tabRnd.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-white text-white transition cursor-pointer';
+        tabSel.className = 'py-3 text-xs sm:text-sm font-semibold tracking-widest uppercase border-b-2 border-transparent text-white/80 hover:text-white transition cursor-pointer';
+        panelRnd.classList.remove('hidden');
+        panelSel.classList.add('hidden');
+      }
+
+      document.getElementById('settings-warning').classList.add('hidden');
+
+      // Time limit slider
+      const tlSlider = document.getElementById('time-limit-slider');
+      tlSlider.value = state.timeLimit;
+      updateSliderTrackFill(tlSlider);
+      document.getElementById('time-limit-label').textContent = state.timeLimit === 0 ? 'Off' : `${state.timeLimit} sec`;
+
+      // Random count slider fill
+      const rndSlider = document.getElementById('rnd-count-slider');
+      updateSliderTrackFill(rndSlider);
+
+      // Toggle switch
+      const toggle = document.getElementById('toggle-auto-validate');
+      toggle.classList.toggle('active', state.autoValidate);
+      toggle.setAttribute('aria-checked', String(state.autoValidate));
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* =====================================================================
+     * 7. PRACTICE / QUIZ LOGIC
+     * ===================================================================== */
+    function startQuizWithDeck(items) {
+      state.deck = shuffleArray(items);
+      state.lastDeck = [...state.deck];
+      state.currentIndex = 0;
+      state.correctCount = 0;
+      state.incorrectCount = 0;
+      state.missedItems = [];
+      state.responseTimes = [];
+      state.currentFailed = false;
+      state.isTransitioning = false;
+      showView('practice');
+      renderCurrentCard();
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      const badge = document.getElementById('quiz-timer-badge');
+      if (state.timeLimit === 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+      state.remainingMs = state.timeLimit * 1000;
+      badge.classList.remove('hidden');
+      badge.textContent = (state.remainingMs / 1000).toFixed(1);
+
+      const startTs = performance.now();
+      const totalMs = state.timeLimit * 1000;
+
+      state.timerInterval = setInterval(() => {
+        const elapsed = performance.now() - startTs;
+        state.remainingMs = Math.max(0, totalMs - elapsed);
+        badge.textContent = (state.remainingMs / 1000).toFixed(1);
+        if (state.remainingMs <= 0) {
+          stopTimer();
+          badge.classList.add('hidden');
+          handleWrongOrTimeout();
+        }
+      }, 50);
+    }
+
+    function renderCurrentCard() {
+      if (state.currentIndex >= state.deck.length) {
+        showSummary();
+        return;
+      }
+      const item = state.deck[state.currentIndex];
+      state.currentFailed = false;
+      state.isTransitioning = false;
+      state.cardStartTime = performance.now();
+
+      document.getElementById('quiz-incorrect').textContent = state.incorrectCount;
+      document.getElementById('quiz-correct').textContent = state.correctCount;
+      document.getElementById('quiz-progress').textContent = `${state.currentIndex + 1}/${state.deck.length}`;
+
+      const card = document.getElementById('quiz-card');
+      card.classList.remove('animate-pop', 'animate-shake');
+      void card.offsetWidth; // trigger reflow
+      card.classList.add('animate-pop');
+
+      document.getElementById('quiz-kana-char').textContent = item.kana;
+      document.getElementById('quiz-revealed-answer').classList.add('hidden');
+      document.getElementById('quiz-status-icon').classList.add('hidden');
+      document.getElementById('btn-get-answer').classList.add('hidden');
+
+      const input = document.getElementById('quiz-input');
+      input.value = '';
+      input.focus();
+
+      speakKana(item.kana);
+      startTimer();
+    }
+
+    function handleWrongOrTimeout() {
+      if (state.isTransitioning) return;
+      if (!state.currentFailed) {
+        state.currentFailed = true;
+        state.incorrectCount++;
+        state.missedItems.push(state.deck[state.currentIndex]);
+        document.getElementById('quiz-incorrect').textContent = state.incorrectCount;
+      }
+      playChime('wrong');
+
+      const card = document.getElementById('quiz-card');
+      card.classList.remove('animate-shake');
+      void card.offsetWidth;
+      card.classList.add('animate-shake');
+
+      const statusIcon = document.getElementById('quiz-status-icon');
+      statusIcon.innerHTML = `<svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+      statusIcon.classList.remove('hidden');
+
+      document.getElementById('btn-get-answer').classList.remove('hidden');
+      document.getElementById('quiz-timer-badge').classList.add('hidden');
+      document.getElementById('quiz-input').focus();
+    }
+
+    function handleCorrectAnswer() {
+      if (state.isTransitioning) return;
+      state.isTransitioning = true;
+      stopTimer();
+
+      const elapsedSec = (performance.now() - state.cardStartTime) / 1000;
+      state.responseTimes.push(elapsedSec);
+
+      if (!state.currentFailed) {
+        state.correctCount++;
+        document.getElementById('quiz-correct').textContent = state.correctCount;
+      }
+      playChime('correct');
+
+      const statusIcon = document.getElementById('quiz-status-icon');
+      statusIcon.innerHTML = `<svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+      statusIcon.classList.remove('hidden');
+      document.getElementById('quiz-timer-badge').classList.add('hidden');
+
+      setTimeout(() => {
+        state.currentIndex++;
+        renderCurrentCard();
+      }, 280);
+    }
+
+    function checkInput(value, isSubmit) {
+      if (state.isTransitioning || state.currentIndex >= state.deck.length) return;
+      const cleaned = value.trim().toLowerCase();
+      if (!cleaned) return;
+      const item = state.deck[state.currentIndex];
+      const isMatch = item.accepted.includes(cleaned);
+
+      if (isMatch) {
+        handleCorrectAnswer();
+      } else if (isSubmit) {
+        handleWrongOrTimeout();
+        document.getElementById('quiz-input').value = '';
+      }
+    }
+
+    /* =====================================================================
+     * 8. SESSION SUMMARY
+     * ===================================================================== */
+    function showSummary() {
+      const total = state.deck.length;
+      const accuracy = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+      const avgTime = state.responseTimes.length > 0
+        ? (state.responseTimes.reduce((a, b) => a + b, 0) / state.responseTimes.length).toFixed(1)
+        : '0.0';
+
+      document.getElementById('summary-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('summary-score').textContent = `${state.correctCount}/${total}`;
+      document.getElementById('summary-missed-count').textContent = state.missedItems.length;
+      document.getElementById('summary-avg-time').textContent = `${avgTime}s`;
+
+      const missedSection = document.getElementById('summary-missed-section');
+      const missedGrid = document.getElementById('summary-missed-grid');
+      const btnPracticeMissed = document.getElementById('btn-practice-missed');
+
+      if (state.missedItems.length > 0) {
+        missedSection.classList.remove('hidden');
+        btnPracticeMissed.classList.remove('hidden');
+        missedGrid.innerHTML = state.missedItems
+          .map(
+            (it) => `<div class="bg-pinkTint border border-coralBorder/40 rounded-sm py-2 px-1 text-center">
+              <div class="font-jp text-2xl text-gray-900 leading-tight">${it.kana}</div>
+              <div class="text-xs font-medium text-coral mt-0.5">${it.romaji}</div>
+            </div>`
+          )
+          .join('');
+      } else {
+        missedSection.classList.add('hidden');
+        btnPracticeMissed.classList.add('hidden');
+      }
+
+      showView('summary');
+    }
+
+    /* =====================================================================
+     * 9. EVENT LISTENERS
+     * ===================================================================== */
+    // Chart view controls
+    document.getElementById('btn-toggle-select').addEventListener('click', () => {
+      state.selectMode = !state.selectMode;
+      renderChart();
+    });
+
+    document.getElementById('btn-mock-exam').addEventListener('click', () => {
+      showView('settings');
+    });
+
+    document.getElementById('tab-hiragana').addEventListener('click', () => {
+      state.activeScript = 'hiragana';
+      renderChart();
+    });
+
+    document.getElementById('tab-katakana').addEventListener('click', () => {
+      state.activeScript = 'katakana';
+      renderChart();
+    });
+
+    document.getElementById('btn-select-all-tab').addEventListener('click', () => {
+      ['monograph', 'diacritic', 'diagraph'].forEach((cat) => {
+        getCategoryItems(state.activeScript, cat).forEach((it) => state.selectedIds.add(it.id));
+      });
+      renderChart();
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      state.selectedIds.clear();
+      renderChart();
+    });
+
+    document.getElementById('btn-go-settings').addEventListener('click', () => {
+      showView('settings');
+    });
+
+    // Settings view controls
+    document.getElementById('btn-settings-back').addEventListener('click', () => {
+      showView('chart');
+    });
+
+    document.getElementById('tab-mode-selected').addEventListener('click', () => {
+      state.practiceMode = 'selected';
+      renderSettings();
+    });
+
+    document.getElementById('tab-mode-random').addEventListener('click', () => {
+      state.practiceMode = 'random';
+      renderSettings();
+    });
+
+    document.getElementById('time-limit-slider').addEventListener('input', (e) => {
+      state.timeLimit = Number(e.target.value);
+      updateSliderTrackFill(e.target);
+      document.getElementById('time-limit-label').textContent = state.timeLimit === 0 ? 'Off' : `${state.timeLimit} sec`;
+    });
+
+    document.getElementById('rnd-count-slider').addEventListener('input', (e) => {
+      updateSliderTrackFill(e.target);
+      document.getElementById('rnd-count-label').textContent = e.target.value;
+    });
+
+    const toggleEl = document.getElementById('toggle-auto-validate');
+    function flipAutoValidate() {
+      state.autoValidate = !state.autoValidate;
+      toggleEl.classList.toggle('active', state.autoValidate);
+      toggleEl.setAttribute('aria-checked', String(state.autoValidate));
+    }
+    toggleEl.addEventListener('click', flipAutoValidate);
+    toggleEl.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        flipAutoValidate();
+      }
+    });
+
+    document.getElementById('btn-start-practice').addEventListener('click', () => {
+      const warning = document.getElementById('settings-warning');
+      let pool = [];
+      if (state.practiceMode === 'selected') {
+        state.selectedIds.forEach((id) => {
+          const it = ALL_ITEMS_MAP.get(id);
+          if (it) pool.push(it);
+        });
+      } else {
+        const scripts = [];
+        if (document.getElementById('rnd-hiragana').checked) scripts.push('hiragana');
+        if (document.getElementById('rnd-katakana').checked) scripts.push('katakana');
+        const cats = [];
+        if (document.getElementById('rnd-mono').checked) cats.push('monograph');
+        if (document.getElementById('rnd-dia').checked) cats.push('diacritic');
+        if (document.getElementById('rnd-digraph').checked) cats.push('diagraph');
+        scripts.forEach((s) => cats.forEach((c) => pool.push(...getCategoryItems(s, c))));
+        const count = Number(document.getElementById('rnd-count-slider').value);
+        pool = shuffleArray(pool).slice(0, count);
+      }
+
+      if (pool.length === 0) {
+        warning.classList.remove('hidden');
+        return;
+      }
+      warning.classList.add('hidden');
+      startQuizWithDeck(pool);
+    });
+
+    // Practice view controls
+    document.getElementById('btn-practice-exit').addEventListener('click', () => {
+      showView('chart');
+    });
+
+    document.getElementById('btn-toggle-audio').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('icon-audio-on').classList.toggle('hidden', !state.soundEnabled);
+      document.getElementById('icon-audio-off').classList.toggle('hidden', state.soundEnabled);
+    });
+
+    document.getElementById('quiz-input').addEventListener('input', (e) => {
+      if (state.autoValidate) {
+        checkInput(e.target.value, false);
+      }
+    });
+
+    document.getElementById('quiz-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quiz-input');
+      checkInput(input.value, true);
+    });
+
+    document.getElementById('btn-get-answer').addEventListener('click', () => {
+      const item = state.deck[state.currentIndex];
+      const revealed = document.getElementById('quiz-revealed-answer');
+      revealed.textContent = item.romaji;
+      revealed.classList.remove('hidden');
+      document.getElementById('quiz-input').focus();
+    });
+
+    // Summary view controls
+    document.getElementById('btn-summary-close').addEventListener('click', () => showView('chart'));
+    document.getElementById('btn-back-chart').addEventListener('click', () => showView('chart'));
+    document.getElementById('btn-restart-session').addEventListener('click', () => startQuizWithDeck(state.lastDeck));
+    document.getElementById('btn-practice-missed').addEventListener('click', () => {
+      if (state.missedItems.length > 0) startQuizWithDeck(state.missedItems);
+    });
+
+    // Global Escape key handler
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.currentView === 'practice' || state.currentView === 'settings' || state.currentView === 'summary') {
+          showView('chart');
+        } else if (state.currentView === 'chart' && state.selectMode) {
+          state.selectMode = false;
+          renderChart();
+        }
+      }
+    });
+
+    // Initial render
+    renderChart();
+  </script>
+</body>
+</html>
